@@ -716,21 +716,28 @@ Changes to strict mode must update this section.
 
 ## Build
 
-Requires a C++17 compiler and CMake >= 3.24. FFmpeg's `libavcodec`/`libavutil`
-(LGPL prebuilt shared libraries, from BtbN/FFmpeg-Builds) are fetched
-automatically by CMake's `FetchContent` on first configure -- no system
-FFmpeg install needed, and nothing is committed to the repo (cached under
-`build/_deps/`, gitignored). The AviSynth+/VapourSynth SDK headers are
-vendored in `third_party/`.
+Requires a C++17 compiler and CMake >= 3.24. The plugins are single files:
+everything they use is linked into them, and depends only on system libraries.
+CMake downloads the sources in fixed, checksummed versions and builds them on
+the first configure, which takes a few minutes (cached under `build/_deps/`,
+gitignored):
 
-**If building on WSL against a Windows-hosted checkout** (`/mnt/c`, `/mnt/d`,
-...): the DrvFs mount doesn't reliably preserve the symlinks inside the
-FFmpeg archive, and `FetchContent`'s extraction can fail with `file RENAME
-failed ... Permission denied`. Check the repo out onto WSL's native
-filesystem (e.g. `~/`) instead -- this isn't a project bug, just a DrvFs
-limitation with symlink-containing archives.
+- FFmpeg (`libavcodec`/`libavutil`, LGPL configuration) with only the codecs
+  the plugin uses. Version and codec list: `cmake/FetchFFmpeg.cmake`.
+- curl for HTTP(S), and on Linux OpenSSL (`cmake/FetchCurl.cmake`,
+  `cmake/FetchOpenSSL.cmake`).
+
+The AviSynth+/VapourSynth SDK headers are vendored in `third_party/`. The
+tests `mxfsource_avs_single_file` and `mxfsource_vs_single_file` fail if a
+plugin depends on anything but the system.
+
+The build directory's path must not contain spaces (a limitation of FFmpeg's
+build).
 
 ### Windows (MSVC via Visual Studio 2022)
+
+Needs Git for Windows (its shell runs FFmpeg's configure script); `make` and
+`nasm` are downloaded into the build directory.
 
 ```
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
@@ -742,6 +749,9 @@ Outputs `build/src/avs/Release/mxfsource.dll` and
 
 ### Linux (gcc/clang)
 
+Needs `make`, `nasm` and `perl` (Ubuntu/Debian: `apt install build-essential
+nasm perl`).
+
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -- -j$(nproc)
@@ -749,11 +759,9 @@ cmake --build build -- -j$(nproc)
 
 Outputs `build/src/avs/mxfsource_avs.so` and `build/src/vs/mxfsource_vs.so`.
 
-The FFmpeg libraries are copied next to each plugin and found through an
-`$ORIGIN` run path, so a plugin directory with the `.so` and the three
-`libav*`/`libswresample` files can be moved anywhere. The prebuilt binaries
-need glibc 2.38 or newer and OpenSSL 3 (for example Ubuntu 24.04, Debian 13);
-build from source on older distributions.
+The prebuilt binaries need glibc 2.38 or newer (for example Ubuntu 24.04,
+Debian 13); build from source on older distributions. The C and C++ runtimes
+are the system's.
 
 ## Verify
 

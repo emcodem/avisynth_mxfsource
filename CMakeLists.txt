@@ -13,8 +13,8 @@ cmake_minimum_required(VERSION 3.24)
 # Confirmed as the exact root cause of a real crash report: the host's
 # bundled MSVCP140.dll (14.24, ~2019) predated the ABI our code was built
 # against (MSVC 14.42/VS2022), while System32's newer copy (14.51) worked
-# fine. No FFmpeg DLL is affected -- those are MinGW-built and never
-# touch MSVCP140.dll at all.
+# fine. FFmpeg is built with the static CRT too
+# (cmake/FetchFFmpeg.cmake).
 cmake_policy(SET CMP0091 NEW)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
@@ -124,6 +124,10 @@ target_include_directories(mxf_core PUBLIC src "${MXFSRC_GENERATED_DIR}")
 add_dependencies(mxf_core mxfsrc_version)
 target_link_libraries(mxf_core PUBLIC FFmpeg_avcodec Threads::Threads CURL::libcurl)
 
+if(BUILD_TESTS)
+  enable_testing()
+endif()
+
 if(BUILD_AVS_PLUGIN)
   add_subdirectory(src/avs)
 endif()
@@ -133,6 +137,5 @@ if(BUILD_VS_PLUGIN)
 endif()
 
 if(BUILD_TESTS)
-  enable_testing()
   add_subdirectory(tests/mxf_parser_tests)
 endif()

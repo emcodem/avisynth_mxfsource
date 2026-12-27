@@ -1,3 +1,6 @@
-The bundled avcodec/avutil/swresample DLLs are an unmodified LGPL build of FFmpeg
-(https://github.com/BtbN/FFmpeg-Builds). See FFmpeg-LICENSE.txt.
+The plugin is a single file. Linked into it:
+- FFmpeg (libavcodec, libavutil), LGPL 2.1 or later, see FFmpeg-LICENSE.txt
+- curl, see curl-LICENSE.txt
 Source and docs: https://github.com/emcodem/avisynth_mxfsource
+To use a modified FFmpeg, change cmake/FetchFFmpeg.cmake there and rebuild.
+

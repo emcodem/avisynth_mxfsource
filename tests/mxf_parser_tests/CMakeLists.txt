@@ -47,7 +47,6 @@ target_link_libraries(mxf_index_verify_tests PRIVATE mxf_core)
 if(WIN32)
   target_link_libraries(mxf_index_verify_tests PRIVATE ws2_32)
 endif()
-mxfsrc_deploy_ffmpeg_runtime(mxf_index_verify_tests)
 add_test(NAME mxf_index_verify_tests COMMAND mxf_index_verify_tests)
 
 add_executable(mxf_index_serialization_tests
@@ -97,7 +96,6 @@ add_executable(mxf_decoder_tests
 )
 target_compile_features(mxf_decoder_tests PRIVATE cxx_std_17)
 target_link_libraries(mxf_decoder_tests PRIVATE mxf_core)
-mxfsrc_deploy_ffmpeg_runtime(mxf_decoder_tests)
 add_test(NAME mxf_decoder_tests COMMAND mxf_decoder_tests)
 
 add_executable(mxf_source_engine_tests
@@ -105,7 +103,6 @@ add_executable(mxf_source_engine_tests
 )
 target_compile_features(mxf_source_engine_tests PRIVATE cxx_std_17)
 target_link_libraries(mxf_source_engine_tests PRIVATE mxf_core)
-mxfsrc_deploy_ffmpeg_runtime(mxf_source_engine_tests)
 add_test(NAME mxf_source_engine_tests COMMAND mxf_source_engine_tests)
 
 add_executable(mxf_http_byte_source_tests
@@ -146,7 +143,6 @@ target_link_libraries(mxf_http_source_engine_tests PRIVATE mxf_core)
 if(WIN32)
   target_link_libraries(mxf_http_source_engine_tests PRIVATE ws2_32)
 endif()
-mxfsrc_deploy_ffmpeg_runtime(mxf_http_source_engine_tests)
 add_test(NAME mxf_http_source_engine_tests COMMAND mxf_http_source_engine_tests)
 
 # Manual verification tools (not part of ctest) -- see gen_test_mxf.cpp / read_test_mxf.cpp.
@@ -161,7 +157,6 @@ add_executable(read_test_mxf EXCLUDE_FROM_ALL
 )
 target_compile_features(read_test_mxf PRIVATE cxx_std_17)
 target_link_libraries(read_test_mxf PRIVATE mxf_core)
-mxfsrc_deploy_ffmpeg_runtime(read_test_mxf)
 
 add_executable(time_extract_index EXCLUDE_FROM_ALL
   time_extract_index.cpp

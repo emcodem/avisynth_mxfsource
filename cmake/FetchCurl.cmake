@@ -41,8 +41,9 @@ if(WIN32)
   set(CURL_USE_SCHANNEL ON CACHE BOOL "" FORCE)
   set(CURL_USE_OPENSSL OFF CACHE BOOL "" FORCE)
 else()
-  # Relies on a system OpenSSL dev package being available; curl's own
-  # CMakeLists calls find_package(OpenSSL) when this is enabled.
+  # Our own static build, picked up by the find_package(OpenSSL) in curl's
+  # CMakeLists.
+  include(${CMAKE_CURRENT_LIST_DIR}/FetchOpenSSL.cmake)
   set(CURL_USE_OPENSSL ON CACHE BOOL "" FORCE)
 endif()
 

@@ -296,35 +296,36 @@ void TestProresCodecTagMapping() {
 }
 
 // DCI JPEG 2000 (as in a DCP) decodes to FFmpeg's packed xyz12le; it comes
-// out as three planes of plain 12-bit X/Y/Z values. Encoded with
-// libopenjpeg's cinema2k profile, which FFmpeg's decoder needs to pick XYZ.
+// out as three planes of plain 12-bit X/Y/Z values. A DCP holds raw
+// codestreams (no JP2 header, hence no colour space) whose Rsiz field names
+// the cinema profile, and that is what makes FFmpeg pick XYZ. Its own encoder
+// has no cinema mode, so: three 12-bit 4:4:4 components, lossless, as a raw
+// codestream, with Rsiz set to the 2K profile afterwards.
 void TestJpeg2000DciDecodesToPlanarXyz12() {
-  const AVCodec* enc = avcodec_find_encoder_by_name("libopenjpeg");
-  if (!enc) {
-    std::cout << "SKIP TestJpeg2000DciDecodesToPlanarXyz12: no libopenjpeg encoder\n";
-    return;
-  }
+  const AVCodec* enc = avcodec_find_encoder_by_name("jpeg2000");
+  CHECK(enc != nullptr);
+  if (!enc) return;
   const int width = 1998, height = 1080;
   const uint16_t xyz[3] = {2788, 2162, 860};
   AVCodecContext* encCtx = avcodec_alloc_context3(enc);
   encCtx->width = width;
   encCtx->height = height;
-  encCtx->pix_fmt = AV_PIX_FMT_XYZ12LE;
+  encCtx->pix_fmt = AV_PIX_FMT_YUV444P12LE;
   encCtx->time_base = {1, 24};
-  encCtx->profile = AV_PROFILE_JPEG2000_DCINEMA_2K;
-  av_opt_set(encCtx->priv_data, "cinema_mode", "2k_24", 0);
+  av_opt_set(encCtx->priv_data, "format", "j2k", 0);
+  av_opt_set(encCtx->priv_data, "pred", "dwt53", 0);
   std::vector<uint8_t> encoded;
   AVFrame* frame = av_frame_alloc();
   AVPacket* pkt = av_packet_alloc();
   if (avcodec_open2(encCtx, enc, nullptr) == 0) {
-    frame->format = AV_PIX_FMT_XYZ12LE;
+    frame->format = AV_PIX_FMT_YUV444P12LE;
     frame->width = width;
     frame->height = height;
     if (av_frame_get_buffer(frame, 32) == 0) {
-      for (int y = 0; y < height; ++y) {
-        auto* row = reinterpret_cast<uint16_t*>(frame->data[0] + static_cast<ptrdiff_t>(y) * frame->linesize[0]);
-        for (int x = 0; x < width; ++x) {
-          for (int c = 0; c < 3; ++c) row[x * 3 + c] = static_cast<uint16_t>(xyz[c] << 4);
+      for (int c = 0; c < 3; ++c) {
+        for (int y = 0; y < height; ++y) {
+          auto* row = reinterpret_cast<uint16_t*>(frame->data[c] + static_cast<ptrdiff_t>(y) * frame->linesize[c]);
+          for (int x = 0; x < width; ++x) row[x] = xyz[c];
         }
       }
       frame->pts = 0;
@@ -341,6 +342,13 @@ void TestJpeg2000DciDecodesToPlanarXyz12() {
   avcodec_free_context(&encCtx);
   CHECK(!encoded.empty());
   if (encoded.empty()) return;
+  // SOC (FF4F), SIZ (FF51), Lsiz, then Rsiz: 3 = DCI 2K.
+  const bool rawCodestream = encoded.size() > 8 && encoded[0] == 0xFF && encoded[1] == 0x4F && encoded[2] == 0xFF &&
+                             encoded[3] == 0x51;
+  CHECK(rawCodestream);
+  if (!rawCodestream) return;
+  encoded[6] = 0;
+  encoded[7] = AV_PROFILE_JPEG2000_DCINEMA_2K;
 
   AvcodecDecoder decoder(CodecFamily::kJpeg2000, width, height);
   CHECK(decoder.IsValid());
@@ -353,7 +361,7 @@ void TestJpeg2000DciDecodesToPlanarXyz12() {
     CHECK(out.stride[p] == width * 2);
     CHECK(out.planeData[p].size() == static_cast<size_t>(width) * 2 * height);
     if (out.planeData[p].size() < 4) continue;
-    // Column 0 and column 1 of row 0 (flat input; lossy, so near not equal).
+    // Column 0 and column 1 of row 0 (flat input).
     for (int x = 0; x < 2; ++x) {
       const int v = out.planeData[p][x * 2] | (out.planeData[p][x * 2 + 1] << 8);
       CHECK(std::abs(v - xyz[p]) < 16);

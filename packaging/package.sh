@@ -3,8 +3,8 @@
 # dist/, the way releases ship them:
 #   mxfsource-avisynth-<version>-<platform>.(zip|tar.gz)
 #   mxfsource-vapoursynth-<version>-<platform>.(zip|tar.gz)
-# each with the plugin, the bundled FFmpeg runtime (avcodec, avutil,
-# swresample), FFmpeg-LICENSE.txt and NOTICE.txt.
+# each with the plugin (a single file: FFmpeg, curl and on Linux OpenSSL are
+# linked into it), NOTICE.txt and the licences of the libraries inside.
 #
 #   packaging/package.sh <build dir> <platform: win64 | linux-x86_64>
 #
@@ -16,7 +16,7 @@ build=$1
 platform=$2
 version=$(git describe --tags --match "v[0-9]*" --always --dirty)
 root=$(pwd)
-license="$build/_deps/ffmpeg_prebuilt-src/LICENSE.txt"
+deps="$build/_deps"
 rm -rf "$root/dist" "$root/stage"
 mkdir -p "$root/dist"
 
@@ -26,19 +26,15 @@ package() {
   local stage="$root/stage/$name"
   mkdir -p "$stage"
   cp "$dir/$plugin" "$stage/"
-  cp "$license" "$stage/FFmpeg-LICENSE.txt"
+  cp "$deps/ffmpeg-static/LICENSE.txt" "$stage/FFmpeg-LICENSE.txt"
+  cp "$deps/curl-src/COPYING" "$stage/curl-LICENSE.txt"
   if [[ $platform == win64 ]]; then
-    cp "$dir"/avcodec-*.dll "$dir"/avutil-*.dll "$dir"/swresample-*.dll "$stage/"
-    cp "$root/packaging/NOTICE-windows.txt" "$stage/NOTICE.txt"
+    cat "$root/packaging/NOTICE-windows.txt" "$deps/ffmpeg-static/BUILDINFO.txt" > "$stage/NOTICE.txt"
     (cd "$stage" && 7z a -tzip -bso0 "$root/dist/$name.zip" .)
   else
-    # The plugin's $ORIGIN run path finds the libraries under their SONAME
-    # (libavcodec.so.63); the fully versioned copies aren't needed.
-    local lib
-    for lib in avcodec avutil swresample; do
-      find "$dir" -maxdepth 1 -regex ".*/lib$lib\.so\.[0-9]+" -exec cp {} "$stage/" \;
-    done
-    cp "$root/packaging/NOTICE-linux.txt" "$stage/NOTICE.txt"
+    strip --strip-unneeded "$stage/$plugin"
+    cp "$deps/openssl-static/LICENSE.txt" "$stage/OpenSSL-LICENSE.txt"
+    cat "$root/packaging/NOTICE-linux.txt" "$deps/ffmpeg-static/BUILDINFO.txt" > "$stage/NOTICE.txt"
     tar -czf "$root/dist/$name.tar.gz" -C "$stage" .
   fi
   echo "packaged $name:"
