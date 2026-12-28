@@ -1,3 +1,6 @@
+mxfsource, Copyright (C) 2026 emcodem
+GNU General Public License version 3 or later, see LICENSE.txt. No warranty.
+
 The plugin is a single file. Linked into it:
 - FFmpeg (libavcodec, libavutil), LGPL 2.1 or later, see FFmpeg-LICENSE.txt
 - curl, see curl-LICENSE.txt

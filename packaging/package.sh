@@ -4,7 +4,8 @@
 #   mxfsource-avisynth-<version>-<platform>.(zip|tar.gz)
 #   mxfsource-vapoursynth-<version>-<platform>.(zip|tar.gz)
 # each with the plugin (a single file: FFmpeg, curl and on Linux OpenSSL are
-# linked into it), NOTICE.txt and the licences of the libraries inside.
+# linked into it), NOTICE.txt, the plugin's own licence
+# (LICENSE.txt) and the licences of the libraries inside.
 #
 #   packaging/package.sh <build dir> <platform: win64 | linux-x86_64>
 #
@@ -26,6 +27,7 @@ package() {
   local stage="$root/stage/$name"
   mkdir -p "$stage"
   cp "$dir/$plugin" "$stage/"
+  cp "$root/LICENSE" "$stage/LICENSE.txt"
   cp "$deps/ffmpeg-static/LICENSE.txt" "$stage/FFmpeg-LICENSE.txt"
   cp "$deps/curl-src/COPYING" "$stage/curl-LICENSE.txt"
   if [[ $platform == win64 ]]; then

@@ -785,3 +785,12 @@ Standalone parser unit tests (no AVS/VS host needed):
 ```
 ctest --test-dir build
 ```
+
+## License
+
+GNU General Public License, version 3 or (at your option) any later version;
+see [LICENSE](LICENSE).
+
+The plugins contain FFmpeg (LGPL 2.1 or later), curl (curl license) and, on
+Linux, OpenSSL (Apache License 2.0). The headers in `third_party/` keep their
+own licenses.
